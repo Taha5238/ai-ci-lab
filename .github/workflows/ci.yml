@@ -1,0 +1,80 @@
+name: AI-Enabled CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # adds a "Run workflow" button
+
+permissions:
+  contents: read
+  models: read                # lets GITHUB_TOKEN call GitHub Models (the AI)
+  pull-requests: write        # lets the AI review post a PR comment
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Run tests
+        run: |
+          mkdir -p reports
+          pytest --junitxml=reports/junit.xml --cov=app --cov-report=term \
+            2>&1 | tee reports/pytest.log
+
+      - name: AI explains the failure
+        if: failure()
+        env:
+          AI_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python ai/ai_explain_failure.py reports/pytest.log \
+            --out reports/ai_failure_report.md
+          cat reports/ai_failure_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reports
+          path: reports/
+
+  ai-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0      # full history, needed for git diff
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: AI code review of the changed lines
+        env:
+          AI_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python ai/ai_review.py --base "origin/${{ github.base_ref }}" \
+            --out reports/ai_review.md
+          cat reports/ai_review.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post the review as a PR comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file reports/ai_review.md
