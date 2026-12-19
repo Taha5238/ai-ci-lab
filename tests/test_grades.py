@@ -52,3 +52,9 @@ def test_is_pass_just_above_boundary():
 def test_is_pass_rejects_invalid_marks(bad):
     with pytest.raises(ValueError):
         is_pass(bad)
+
+
+def test_gpa_with_b_grade():
+    # B (3.0) x 2 credits = 6 / 2 = 3.0
+    assert gpa([(75, 2)]) == 3.0
+
