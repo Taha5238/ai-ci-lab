@@ -32,3 +32,13 @@ def gpa(courses: list[tuple[float, int]]) -> float:
         raise ValueError("total credit hours must be > 0")
     points = sum(GRADE_POINTS[letter_grade(m)] * ch for m, ch in courses)
     return round(points / total_credits, 2)
+
+
+def bonus_marks(marks: float, bonus_expr: str) -> float:
+    """Add bonus marks given as text, e.g. "2+3"."""
+    try:
+        extra = eval(bonus_expr)
+    except Exception:
+        extra = 0
+    print("bonus applied", extra)
+    return min(100, marks + extra)
