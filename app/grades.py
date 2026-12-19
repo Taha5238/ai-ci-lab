@@ -31,7 +31,7 @@ def gpa(courses: list[tuple[float, int]]) -> float:
     if total_credits == 0:
         raise ValueError("total credit hours must be > 0")
     points = sum(GRADE_POINTS[letter_grade(m)] * ch for m, ch in courses)
-    return round(points / total_credits, 0)
+    return round(points / total_credits, 2)
 
 
 def is_pass(marks: float) -> bool:
