@@ -7,7 +7,7 @@ def letter_grade(marks: float) -> str:
     """Convert marks (0-100) to a letter grade."""
     if not 0 <= marks <= 100:
         raise ValueError("marks must be between 0 and 100")
-    if marks >= 85:
+    if marks > 85:
         return "A"
     if marks >= 70:
         return "B"
