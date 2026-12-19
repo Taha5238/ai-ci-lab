@@ -1,6 +1,6 @@
 import pytest
 
-from app.grades import average, gpa, letter_grade
+from app.grades import average, gpa, is_pass, letter_grade
 
 
 @pytest.mark.parametrize("marks, expected", [
@@ -34,3 +34,21 @@ def test_gpa_weighted_by_credit_hours():
 def test_gpa_zero_credits():
     with pytest.raises(ValueError):
         gpa([])
+
+
+
+@pytest.mark.parametrize("marks, expected", [
+    (100, True), (50, True), (49.9, False), (0, False),
+])
+def test_is_pass_boundaries(marks, expected):
+    assert is_pass(marks) is expected
+
+
+def test_is_pass_just_above_boundary():
+    assert is_pass(50.1) is True
+
+
+@pytest.mark.parametrize("bad", [-1, -0.1, 100.1, 101])
+def test_is_pass_rejects_invalid_marks(bad):
+    with pytest.raises(ValueError):
+        is_pass(bad)
